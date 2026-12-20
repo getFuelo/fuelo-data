@@ -11,6 +11,7 @@ government APIs from every device.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from datetime import datetime, timezone
@@ -35,7 +36,10 @@ BRAND_TYPOS: dict[str, str] = {
 UA = (
     "Mozilla/5.0 (compatible; fuelo-data/1.0; +https://github.com/getFuelo/fuelo-data)"
 )
-TIMEOUT = 120
+# (connect, read). A short connect timeout: when a host refuses us (the
+# Ministry drops non-EU IPs since Dec 2026) waiting two minutes per retry
+# only burns runner time.
+TIMEOUT = (20, 120)
 
 
 def make_session() -> requests.Session:
@@ -135,11 +139,31 @@ ES_URL = (
 )
 
 
-def fetch_es() -> list[dict[str, Any]]:
-    t = time.time()
+def get_es_payload() -> Any:
+    """Since Dec 2026 the Ministry only accepts connections from EU IPs, and
+    GitHub's runners are in the US. When ES_RELAY_URL is set we go through the
+    relay on our n8n server (Helsinki), which returns the Ministry response
+    untouched; the direct call stays as a fallback for local runs."""
+    relay = os.environ.get("ES_RELAY_URL")
+    if relay:
+        try:
+            res = SESSION.get(
+                relay,
+                timeout=TIMEOUT,
+                headers={"x-relay-token": os.environ.get("ES_RELAY_TOKEN", "")},
+            )
+            res.raise_for_status()
+            return res.json()
+        except (requests.RequestException, ValueError) as e:
+            print(f"[es] relay failed ({e}); trying the Ministry directly", file=sys.stderr)
     res = SESSION.get(ES_URL, timeout=TIMEOUT)
     res.raise_for_status()
-    payload = res.json()
+    return res.json()
+
+
+def fetch_es() -> list[dict[str, Any]]:
+    t = time.time()
+    payload = get_es_payload()
     raw = payload.get("ListaEESSPrecio") if isinstance(payload, dict) else None
     if not isinstance(raw, list) or not raw:
         raise ValueError("Spain API returned no station list; preserving previous snapshot")

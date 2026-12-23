@@ -36,6 +36,10 @@ jobs:
 
       - name: Fetch ${{ matrix.country }}
         run: python scripts/fetch.py ${{ matrix.country }}
+        env:
+          # Only fetch.py's Spain path reads these (see get_es_payload).
+          ES_RELAY_URL: ${{ secrets.ES_RELAY_URL }}
+          ES_RELAY_TOKEN: ${{ secrets.ES_RELAY_TOKEN }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

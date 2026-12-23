@@ -1,8 +1,8 @@
 __pycache__/
 *.pyc
+.claude/
 
-# National OSM graphs used once for the September 2026 build (see
-# scripts/coverage/README.md). Not kept and no longer needed: the dated
-# Geofabrik extract is gone and new work uses committed per-area evidence.
-audit/2026-09-16/spain-graph/graph.json.gz
-audit/2026-09-16/canary-islands-graph/graph.json.gz
+# Toll evidence lives on the `tolls-evidence` branch: jsDelivr serves `main` to
+# the app and refuses packages over 50 MB. scripts/tolls/evidence.sh fetches it.
+/audit/
+/pricing-candidates/

@@ -4,7 +4,8 @@
 
 Routine updates and new fixes work from the committed catalog
 (`pricing-candidates/*.json`, assembled into `tolls-es-reviewed.json`) plus small
-committed evidence files. Nothing large, nothing that lives on one disk.
+evidence files, both on the `tolls-evidence` branch (`scripts/tolls/evidence.sh fetch`).
+Nothing lives on one disk.
 Run everything with `scripts/tolls/update.sh` (see the top of TOLLS_RUNBOOK.md).
 
 | Script | What it does |
@@ -21,7 +22,7 @@ Run everything with `scripts/tolls/update.sh` (see the top of TOLLS_RUNBOOK.md).
 | `import_*.py` | Tariff importers from the operators' and Ministry's published tables (hash-locked in `source-lock.json`). Graph-free. |
 
 Evidence is additive: build steps never remove ways. To withdraw an area, delete
-its evidence file and restore the affected `pricing-candidates/*.json` from Git
+its evidence file and restore the affected `pricing-candidates/*.json` from `tolls-evidence`
 before rebuilding.
 
 ## One-off September 2026 build (needs a national extract that is not kept)

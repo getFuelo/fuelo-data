@@ -1,9 +1,31 @@
 # Tolls dataset — audit and refresh runbook
 
+## Where the evidence lives
+
+`audit/` and `pricing-candidates/` are on the `tolls-evidence` branch, not on
+`main`: the app downloads `main` through jsDelivr, which refuses packages over
+50 MB (HTTP 403, no stations in the app). Before reading or editing them:
+
+```sh
+scripts/tolls/evidence.sh fetch       # both folders, git-ignored on main
+```
+
+A toll change is therefore two PRs, linked to each other: `tolls-*.json` and
+scripts into `main`, and the evidence into `tolls-evidence`:
+
+```sh
+scripts/tolls/evidence.sh save toll-refresh/YYYY-MM   # commits toll-refresh/YYYY-MM-evidence
+git push -u origin toll-refresh/YYYY-MM-evidence      # then PR into tolls-evidence
+```
+
+Never commit those folders to `main` and never merge the two branches. This
+includes new files such as `audit/source-hashes.json`: git ignores them on
+`main`, so anything not saved this way is lost with the checkout.
+
 ## How to update
 
 One command rebuilds and checks everything. It needs no map data: the catalog
-and its evidence are committed. Takes about 3 minutes (5 with `--refresh-routes`).
+and its evidence are kept (it fetches the evidence if missing). Takes about 3 minutes (5 with `--refresh-routes`).
 
 ```sh
 git clone https://github.com/getFuelo/fuelo-app && (cd fuelo-app && npm ci)   # once
@@ -43,7 +65,8 @@ sweep (real router journeys past every road end). It ends with `ALL PASS` or a
   while any unavailable journey lacks a written reason.
 - *National replay*: a retained journey's price changed; check the tariff edit.
 
-**Release**: review the diff, commit on a branch, open a PR. Merging to `main`
+**Release**: review the diff, commit on a branch, open a PR (and the
+evidence PR, see above). Merging to `main`
 publishes `tolls-es-reviewed.json` to the app through the CDN. If you used
 `--export`, open the matching fuelo-app PR with the updated fixtures.
 

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Rebuild and check the Spanish toll catalog in one go. Graph-free: works from
-# the committed candidates and per-area evidence, needs no national OSM extract.
+# the candidates and per-area evidence on `tolls-evidence`, needs no national OSM extract.
 #
 #   scripts/tolls/update.sh /path/to/fuelo-app [--refresh-routes] [--export]
 #
@@ -18,6 +18,9 @@ for arg in "$@"; do
   case $arg in --refresh-routes) REFRESH=1 ;; --export) EXPORT=1 ;; *) echo "unknown option $arg"; exit 2 ;; esac
 done
 [ -d "$APP/node_modules/typescript" ] || { echo "Run npm ci in $APP first"; exit 2; }
+
+# The evidence is on its own branch (see scripts/tolls/evidence.sh).
+[ -d audit ] || [ -d pricing-candidates ] || scripts/tolls/evidence.sh fetch || exit 2
 
 FAILED=""
 step() { # name, command...
@@ -44,7 +47,7 @@ fi
 step "terminal sweep (gaps, plaza near misses, price changes)" node scripts/coverage/sweep_terminals.cjs check "$APP"
 
 if [ -z "$FAILED" ]; then
-  printf '\nALL PASS. Review the diff of tolls-es-reviewed.json, commit, open a PR; merging publishes it.\n'
+  printf '\nALL PASS. Review the diff of tolls-es-reviewed.json, commit, open a PR; merging publishes it. Save evidence changes with scripts/tolls/evidence.sh save NAME.\n'
 else
   printf '\nNEEDS REVIEW:%b\n' "$FAILED"
   printf 'Sweep details: pricing-candidates/terminal-sweep/results.json (GAP lines carry coordinates).\n'
